@@ -1,0 +1,9 @@
+{
+  "_meta": { "purpose": "Regras de margem de lucro.", "currency": "EUR" },
+  "margem_padrao_eur": 9,
+  "margem_minima_eur": 6,
+  "regras": [
+    "Nunca vender abaixo de custo_printful + portes + margem_minima.",
+    "Ajustar margem por posicionamento premium quando justificável."
+  ]
+}

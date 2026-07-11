@@ -1,0 +1,10 @@
+{
+  "_meta": { "purpose": "Regras de portes usadas no cálculo de preço.", "currency": "EUR" },
+  "zonas": {
+    "europa": { "valor_padrao_eur": 10, "note": "Valor de referência. Confirmar custo real de envio da Printful por produto/destino." }
+  },
+  "regras": [
+    "Portes reais da Printful variam por produto e destino — o valor padrão é uma aproximação.",
+    "Considerar oferta de portes acima de X€ de compra (definir se aplicável)."
+  ]
+}

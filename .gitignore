@@ -1,0 +1,9 @@
+.env
+.env.local
+node_modules/
+*.log
+logs/*.log
+.DS_Store
+# ativos pesados locais (usar links quando grandes)
+*.psd
+*.ai

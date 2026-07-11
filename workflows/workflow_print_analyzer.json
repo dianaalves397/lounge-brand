@@ -1,0 +1,526 @@
+{
+  "name": "Seamless Print Analyzer — enriquece catálogo",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "cron",
+      "name": "Agendado (ou manual)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$env.GITHUB_OWNER}}/{{$env.GITHUB_REPO}}/contents/prints_seamless/files?ref={{$env.GITHUB_BRANCH}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.GITHUB_TOKEN}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "list-files",
+      "name": "GH: listar seamless",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$env.GITHUB_OWNER}}/{{$env.GITHUB_REPO}}/contents/prints_seamless/catalog.json?ref={{$env.GITHUB_BRANCH}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.GITHUB_TOKEN}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "get-catalog",
+      "name": "GH: catálogo seamless",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1300,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Junta, por pasta, os FICHEIROS (files/) + os LINKS (links.json).\nfunction b64json(node){ const r=$(node).first().json; if(!r||!r.content) return null; return JSON.parse(Buffer.from(r.content,'base64').toString('utf-8')); }\nfunction sha(node){ const r=$(node).first().json; return r?r.sha:null; }\nfunction listFiles(node){ const r=$(node).first().json; return Array.isArray(r)?r:[]; }\nfunction safeLinks(node){ const j=b64json(node); return (j&&Array.isArray(j.links))?j.links:[]; }\n\nconst sources = [\n  { source:'seamless', listNode:'GH: listar seamless', linksNode:'GH: links seamless', catNode:'GH: catálogo seamless', catalogPath:'prints_seamless/catalog.json' },\n  { source:'placed',   listNode:'GH: listar placed',   linksNode:'GH: links placed',   catNode:'GH: catálogo placed',   catalogPath:'prints_placed/catalog.json' }\n];\n\nconst out = [];\nfor (const s of sources){\n  const catalog = b64json(s.catNode) || { prints: [] };\n  const catalogSha = sha(s.catNode);\n  const analyzed = new Set((catalog.prints||[]).filter(p=>p.status==='ready').map(p=>p.id));\n\n  // 1) ficheiros na pasta files/\n  const fromFiles = listFiles(s.listNode)\n    .filter(f=>/\\.(png|jpg|jpeg|webp)$/i.test(f.name))\n    .map(f=>({ id:f.name.replace(/\\.[^.]+$/,''), raw_url:f.download_url, origin:'file' }));\n\n  // 2) links do links.json\n  const fromLinks = safeLinks(s.linksNode)\n    .filter(l=>l && l.id && l.url)\n    .map(l=>({ id:String(l.id), raw_url:l.url, origin:'link' }));\n\n  // juntar, remover já analisados e duplicados por id\n  const seen = new Set();\n  for (const item of [...fromFiles, ...fromLinks]){\n    if (analyzed.has(item.id) || seen.has(item.id)) continue;\n    seen.add(item.id);\n    out.push({ json: { ...item, source:s.source, type:s.source, catalog, catalogSha, catalogPath:s.catalogPath } });\n  }\n}\nif (out.length===0) return [{ json:{ done:true, message:'Sem estampas novas (ficheiros ou links).' } }];\nreturn out;"
+      },
+      "id": "find-new",
+      "name": "Encontrar estampas novas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1080,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{$json.done}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "notEquals",
+                "singleValue": false
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-new",
+      "name": "Há estampas novas?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -860,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{$json.raw_url}}",
+        "responseFormat": "file",
+        "options": {}
+      },
+      "id": "download-img",
+      "name": "Descarregar imagem",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -640,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "options": {}
+      },
+      "id": "to-base64",
+      "name": "Imagem → base64",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{$env.ANTHROPIC_API_KEY}}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{$env.ANTHROPIC_MODEL}}\",\n  \"max_tokens\": 700,\n  \"system\": \"És um analista de estampas têxteis. Olhas para uma imagem de estampa e descreve-la para um catálogo, para depois um diretor criativo a poder escolher. Devolve APENAS JSON válido, sem texto à volta: {\\\"description\\\":\\\"descrição visual detalhada — cores dominantes, motivos, estilo\\\",\\\"tags\\\":[\\\"palavras-chave\\\"],\\\"mood\\\":[\\\"vibe/atmosfera\\\"],\\\"dominant_colors\\\":[\\\"#hex ou nome\\\"],\\\"density\\\":\\\"sparse|medium|busy\\\",\\\"seamless_guess\\\":true,\\\"best_for\\\":[\\\"all_over\\\",\\\"front\\\",\\\"back\\\"],\\\"recommended_techniques\\\":[\\\"sublimation ou dtg etc\\\"]}\",\n  \"messages\": [\n    { \"role\": \"user\", \"content\": [\n      { \"type\": \"image\", \"source\": { \"type\": \"base64\", \"media_type\": \"image/png\", \"data\": \"{{$json.data}}\" } },\n      { \"type\": \"text\", \"text\": \"Analisa esta estampa para o catálogo da marca.\" }\n    ] }\n  ]\n}",
+        "options": {}
+      },
+      "id": "claude-vision",
+      "name": "Claude analisa (visão)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Junta a análise do Claude com os metadados da estampa.\nconst meta = $('Descarregar imagem').item.json; // tem id, name, raw_url via passthrough? garantir:\nconst src = $('Encontrar estampas novas').all();\n// encontra o item correspondente por ordem\nconst idx = $itemIndex;\nconst base = src[idx] ? src[idx].json : {};\nconst content = $input.item.json.content || [];\nconst text = content.filter(b=>b.type==='text').map(b=>b.text).join('\\n').trim();\nlet analysis;\ntry { analysis = JSON.parse(text.replace(/```json/g,'').replace(/```/g,'').trim()); }\ncatch(e){ analysis = { description: text.slice(0,300), tags: [], mood: [] }; }\n\nreturn [{ json: {\n  id: base.id,\n  name: base.name ? base.name.replace(/\\.[^.]+$/, '') : base.id,\n  file_url: base.raw_url,\n  type: base.type,\n  source: base.source,\n  origin: base.origin,\n  seamless: base.source==='seamless',\n  status: 'ready',\n  ...analysis\n} }];"
+      },
+      "id": "build-entry",
+      "name": "Construir entrada",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        20,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Agrupa as novas entradas por catálogo (seamless vs placed) e prepara commits.\nconst all = $input.all().map(i=>i.json);\nconst src = $('Encontrar estampas novas').all().map(i=>i.json);\n\n// mapa catalogPath -> { catalog, sha }\nconst catalogs = {};\nfor (const s of src){\n  if (!s.catalogPath) continue;\n  catalogs[s.catalogPath] = catalogs[s.catalogPath] || { catalog:s.catalog, sha:s.catalogSha, path:s.catalogPath };\n}\n// distribuir entradas\nconst entriesByPath = {};\nfor (let i=0;i<all.length;i++){\n  const e = all[i];\n  const s = src[i] || {};\n  const path = s.catalogPath;\n  if (!path) continue;\n  (entriesByPath[path] = entriesByPath[path] || []).push(e);\n}\n// montar output: um item por catálogo a gravar\nconst out = [];\nfor (const path of Object.keys(catalogs)){\n  const c = catalogs[path];\n  const byId = new Map((c.catalog.prints||[]).map(p=>[p.id,p]));\n  for (const e of (entriesByPath[path]||[])) byId.set(e.id, { ...(byId.get(e.id)||{}), ...e });\n  c.catalog.prints = Array.from(byId.values());\n  out.push({ json:{\n    contentB64: Buffer.from(JSON.stringify(c.catalog,null,2)).toString('base64'),\n    sha: c.sha,\n    path: path,\n    count: (entriesByPath[path]||[]).length\n  }});\n}\nreturn out;"
+      },
+      "id": "assemble",
+      "name": "Montar catálogo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.github.com/repos/{{$env.GITHUB_OWNER}}/{{$env.GITHUB_REPO}}/contents/{{$json.path}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.GITHUB_TOKEN}}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"message\": \"chore: análise automática de {{$json.count}} estampa(s) novas\",\n  \"content\": \"{{$json.contentB64}}\",\n  \"sha\": \"{{$json.sha}}\",\n  \"branch\": \"{{$env.GITHUB_BRANCH}}\"\n}",
+        "options": {}
+      },
+      "id": "commit",
+      "name": "GH: gravar catálogo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$env.GITHUB_OWNER}}/{{$env.GITHUB_REPO}}/contents/prints_placed/files?ref={{$env.GITHUB_BRANCH}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.GITHUB_TOKEN}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "list-placed",
+      "name": "GH: listar placed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1300,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$env.GITHUB_OWNER}}/{{$env.GITHUB_REPO}}/contents/prints_placed/catalog.json?ref={{$env.GITHUB_BRANCH}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.GITHUB_TOKEN}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "get-catalog-placed",
+      "name": "GH: catálogo placed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1300,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$env.GITHUB_OWNER}}/{{$env.GITHUB_REPO}}/contents/prints_seamless/links.json?ref={{$env.GITHUB_BRANCH}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.GITHUB_TOKEN}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "links-seamless",
+      "name": "GH: links seamless",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1300,
+        640
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$env.GITHUB_OWNER}}/{{$env.GITHUB_REPO}}/contents/prints_placed/links.json?ref={{$env.GITHUB_BRANCH}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.GITHUB_TOKEN}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "links-placed",
+      "name": "GH: links placed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1300,
+        800
+      ],
+      "continueOnFail": true
+    }
+  ],
+  "connections": {
+    "Agendado (ou manual)": {
+      "main": [
+        [
+          {
+            "node": "GH: listar seamless",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GH: listar estampas": {
+      "main": [
+        [
+          {
+            "node": "GH: catálogo atual",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encontrar estampas novas": {
+      "main": [
+        [
+          {
+            "node": "Há estampas novas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Há estampas novas?": {
+      "main": [
+        [
+          {
+            "node": "Descarregar imagem",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Descarregar imagem": {
+      "main": [
+        [
+          {
+            "node": "Imagem → base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Imagem → base64": {
+      "main": [
+        [
+          {
+            "node": "Claude analisa (visão)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude analisa (visão)": {
+      "main": [
+        [
+          {
+            "node": "Construir entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Construir entrada": {
+      "main": [
+        [
+          {
+            "node": "Montar catálogo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar catálogo": {
+      "main": [
+        [
+          {
+            "node": "GH: gravar catálogo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GH: listar seamless": {
+      "main": [
+        [
+          {
+            "node": "GH: listar placed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GH: listar placed": {
+      "main": [
+        [
+          {
+            "node": "GH: catálogo seamless",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GH: catálogo seamless": {
+      "main": [
+        [
+          {
+            "node": "GH: catálogo placed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GH: catálogo placed": {
+      "main": [
+        [
+          {
+            "node": "GH: links seamless",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GH: links seamless": {
+      "main": [
+        [
+          {
+            "node": "GH: links placed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GH: links placed": {
+      "main": [
+        [
+          {
+            "node": "Encontrar estampas novas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

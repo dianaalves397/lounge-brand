@@ -1,0 +1,661 @@
+{
+  "name": "Printful AI Creator v2 — coleções com estampas",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-collection-creator",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook",
+      "name": "Webhook (brief)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1700,
+        400
+      ],
+      "webhookId": "ai-collection-creator"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Segurança + normalização do brief.\nconst secret = $env.WEBHOOK_SHARED_SECRET;\nconst got = $input.first().json.headers?.['x-shared-secret'];\nif (secret && got !== secret) throw new Error('Unauthorized: shared secret inválido.');\nconst body = $input.first().json.body || {};\nreturn [{ json: {\n  brief: body.brief || 'Cria um produto premium coerente com a marca.',\n  count: Number(body.count) || null,   // ex. 5 bikinis\n  gender: body.gender || null,\n  dry_run: body.dry_run === true\n}}];"
+      },
+      "id": "normalize",
+      "name": "Normalizar brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1500,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$env.GITHUB_OWNER}}/{{$env.GITHUB_REPO}}/contents/brand/brand_identity.md?ref={{$env.GITHUB_BRANCH}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.GITHUB_TOKEN}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "gh-brand",
+      "name": "GH: brand_identity",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1300,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$env.GITHUB_OWNER}}/{{$env.GITHUB_REPO}}/contents/brand/claude_director_prompt.md?ref={{$env.GITHUB_BRANCH}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.GITHUB_TOKEN}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "gh-prompt",
+      "name": "GH: director_prompt",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1300,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$env.GITHUB_OWNER}}/{{$env.GITHUB_REPO}}/contents/prints_seamless/catalog.json?ref={{$env.GITHUB_BRANCH}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.GITHUB_TOKEN}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "gh-prints",
+      "name": "GH: prints_seamless",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1300,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$env.GITHUB_OWNER}}/{{$env.GITHUB_REPO}}/contents/printful_catalog/printful_products.json?ref={{$env.GITHUB_BRANCH}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.GITHUB_TOKEN}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "gh-catalog",
+      "name": "GH: printful_products",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1300,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Junta todo o contexto num só item para o Claude.\nfunction raw(node){ const j=$(node).first().json; return j.data || j; }\nreturn [{ json: {\n  brief: $('Normalizar brief').first().json.brief,\n  count: $('Normalizar brief').first().json.count,\n  gender: $('Normalizar brief').first().json.gender,\n  dry_run: $('Normalizar brief').first().json.dry_run,\n  brand_identity: String(raw('GH: brand_identity')),\n  director_prompt: String(raw('GH: director_prompt')),\n  prints_seamless: String(raw('GH: prints_seamless')),\n  prints_placed: String(raw('GH: prints_placed')),\n  printful_products: String(raw('GH: printful_products'))\n}}];"
+      },
+      "id": "merge",
+      "name": "Consulta GitHub (merge)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1080,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{$env.ANTHROPIC_API_KEY}}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{$env.ANTHROPIC_MODEL}}\",\n  \"max_tokens\": 4000,\n  \"system\": {{ JSON.stringify($json.director_prompt) }},\n  \"messages\": [\n    { \"role\": \"user\", \"content\": {{ JSON.stringify('BRIEF: ' + $json.brief + '\\n\\nNº de produtos: ' + ($json.count || 'à tua escolha') + '\\nGénero: ' + ($json.gender || 'à tua escolha') + '\\n\\n=== BRAND IDENTITY ===\\n' + $json.brand_identity + '\\n\\n=== PRODUTOS DISPONÍVEIS (capacidades reais) ===\\n' + $json.printful_products + '\\n\\n=== PADROES SEAMLESS (all-over) ===\\n' + $json.prints_seamless + '\\n\\n=== ESTAMPAS PLACED (localizadas) ===\\n' + $json.prints_placed) }} }\n  ]\n}",
+        "options": {}
+      },
+      "id": "claude",
+      "name": "Claude (direção criativa)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -860,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extrai o array de produtos do JSON devolvido pelo Claude,\n// e cria UM item n8n por produto (para processar em paralelo).\nconst content = $input.first().json.content || [];\nconst text = content.filter(b => b.type === 'text').map(b => b.text).join('\\n').trim();\nlet products;\ntry {\n  const clean = text.replace(/```json/g,'').replace(/```/g,'').trim();\n  products = JSON.parse(clean);\n  if (!Array.isArray(products)) products = [products];\n} catch (e) {\n  throw new Error('Claude não devolveu JSON válido: ' + text.slice(0,400));\n}\nreturn products.map(p => ({ json: { product: p } }));"
+      },
+      "id": "split",
+      "name": "Separar produtos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.printful.com/v2/catalog-products/{{$json.product.catalog_product_id}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.PRINTFUL_API_TOKEN}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "pf-caps",
+      "name": "Printful: capacidades reais",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -420,
+        400
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// VALIDAÇÃO por produto — compara as decisões do Claude com o que a\n// Printful REALMENTE oferece para este produto específico.\nconst product = $('Separar produtos').item.json.product;\nconst pf = $input.item.json?.data || null;\nconst errors = [];\nconst VALID_TECH = ['dtg','digital','cut-sew','uv','embroidery','sublimation','dtfilm'];\n\n// Etiqueta obrigatória\nif (!product.label || !product.label.label_id) errors.push('Etiqueta da marca em falta.');\n\nif (!pf) {\n  errors.push('Produto não confirmado via Printful API (catalog_product_id inválido ou em falta).');\n} else {\n  const techniques = (pf.techniques||[]).map(t=>t.key);\n  const placements = (pf.placements||[]).map(p=>p.placement);\n  const colors = (pf.colors||[]).map(c=>(c.name||'').toLowerCase());\n\n  // cor de fundo existe?\n  if (product.background_color && colors.length && !colors.includes(String(product.background_color).toLowerCase())) {\n    errors.push(`Cor de fundo '${product.background_color}' não existe neste produto. Disponíveis: ${colors.join(', ')}`);\n  }\n\n  // all_over só se o produto suportar (placement all-over ou técnica sublimation/cut-sew)\n  if (product.print_strategy === 'all_over') {\n    const supportsAllOver = placements.some(p=>/all.?over|aop/i.test(p)) || techniques.includes('sublimation') || techniques.includes('cut-sew');\n    if (!supportsAllOver) errors.push('Produto não suporta all-over print.');\n  }\n\n  // valida cada elemento (placement + técnica + cor de linha)\n  for (const el of (product.elements||[])) {\n    if (el.technique && !VALID_TECH.includes(el.technique)) errors.push(`Técnica inválida: ${el.technique}`);\n    if (el.technique && techniques.length && !techniques.includes(el.technique)) errors.push(`Produto não suporta técnica '${el.technique}'. Suporta: ${techniques.join(', ')}`);\n    if (el.placement && placements.length && !placements.includes(el.placement)) errors.push(`Placement '${el.placement}' não existe. Existe: ${placements.join(', ')}`);\n    // cor de linha de bordado: obter a paleta real do placement de bordado\n    if (el.kind === 'embroidery' && el.embroidery_thread_color) {\n      const embPlace = (pf.placements||[]).find(p=>/embroider/i.test(p.technique||'') || /embroider/i.test(p.placement||''));\n      const threadOpt = embPlace?.layers?.[0]?.layer_options?.find(o=>o.name==='thread_colors');\n      const palette = threadOpt ? Object.keys(threadOpt.values||{}).concat(Object.values(threadOpt.values||{})) : [];\n      if (palette.length && !palette.map(String).map(s=>s.toLowerCase()).includes(String(el.embroidery_thread_color).toLowerCase())) {\n        errors.push(`Cor de linha '${el.embroidery_thread_color}' não disponível neste produto.`);\n      }\n    }\n  }\n}\n\nreturn [{ json: { product, valid: errors.length===0, errors, pf_ok: !!pf } }];"
+      },
+      "id": "validate",
+      "name": "Validação por produto",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -200,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{$json.valid}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-valid",
+      "name": "Válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        20,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Resolve as URLs dos ficheiros: estampa escolhida + etiqueta.\n// (Aqui assume-se que os catálogos têm file_url preenchido; caso contrário\n//  marca para preencheres.)\nconst product = $json.product;\n// Preço sugerido (podes ajustar na Printful).\nconst shipping = parseFloat($env.DEFAULT_SHIPPING_EUROPE_EUR||'10');\nconst margin = parseFloat($env.DEFAULT_PROFIT_MARGIN_EUR||'9');\nproduct._suggested_extra = shipping + margin;\nreturn [{ json: { product } }];"
+      },
+      "id": "prep",
+      "name": "Preparar ficheiros + preço",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.printful.com/store/products",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.PRINTFUL_API_TOKEN}}"
+            },
+            {
+              "name": "X-PF-Store-Id",
+              "value": "={{$env.PRINTFUL_STORE_ID}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"sync_product\": { \"name\": \"{{$json.product.name}}\" },\n  \"sync_variants\": [\n    {\n      \"variant_id\": {{$json.product.catalog_product_id}},\n      \"retail_price\": \"\",\n      \"files\": [\n        { \"type\": \"default\", \"url\": \"{{ ($json.product.elements && $json.product.elements[0] && $json.product.elements[0]._file_url) || '' }}\" }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "pf-draft",
+      "name": "Printful: cria DRAFT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        300
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Recolhe o resultado de cada produto (draft criado ou erro).\nconst product = $('Preparar ficheiros + preço').item.json.product;\nconst res = $input.item.json;\nreturn [{ json: { name: product.name, status: res.error ? 'error' : 'draft_created', printful_result: res.result || res } }];"
+      },
+      "id": "collect-ok",
+      "name": "Recolher (ok)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Produtos inválidos — reporta sem criar nada.\nconst j = $json;\nreturn [{ json: { name: j.product?.name || 'sem nome', status: 'invalid', errors: j.errors } }];"
+      },
+      "id": "collect-invalid",
+      "name": "Recolher (inválido)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        540
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "merge-results",
+      "name": "Juntar resultados",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        900,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{$env.TELEGRAM_BOT_TOKEN}}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": \"{{$env.TELEGRAM_CHAT_ID}}\",\n  \"text\": \"🧵 Coleção processada.\\nProdutos: {{ $items().length }}\\nVê os drafts na Printful para rever e publicar.\"\n}",
+        "options": {}
+      },
+      "id": "notify",
+      "name": "Notificar (Telegram)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        400
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($items().map(i => i.json)) }}",
+        "options": {}
+      },
+      "id": "respond",
+      "name": "Resposta",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/{{$env.GITHUB_OWNER}}/{{$env.GITHUB_REPO}}/contents/prints_placed/catalog.json?ref={{$env.GITHUB_BRANCH}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw"
+            },
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{$env.GITHUB_TOKEN}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "gh-placed",
+      "name": "GH: prints_placed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1300,
+        600
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook (brief)": {
+      "main": [
+        [
+          {
+            "node": "Normalizar brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar brief": {
+      "main": [
+        [
+          {
+            "node": "GH: brand_identity",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "GH: director_prompt",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "GH: prints_seamless",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "GH: printful_products",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "GH: prints_placed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GH: brand_identity": {
+      "main": [
+        [
+          {
+            "node": "Consulta GitHub (merge)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GH: director_prompt": {
+      "main": [
+        [
+          {
+            "node": "Consulta GitHub (merge)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GH: printful_products": {
+      "main": [
+        [
+          {
+            "node": "Consulta GitHub (merge)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consulta GitHub (merge)": {
+      "main": [
+        [
+          {
+            "node": "Claude (direção criativa)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (direção criativa)": {
+      "main": [
+        [
+          {
+            "node": "Separar produtos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar produtos": {
+      "main": [
+        [
+          {
+            "node": "Printful: capacidades reais",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Printful: capacidades reais": {
+      "main": [
+        [
+          {
+            "node": "Validação por produto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validação por produto": {
+      "main": [
+        [
+          {
+            "node": "Válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Válido?": {
+      "main": [
+        [
+          {
+            "node": "Preparar ficheiros + preço",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Recolher (inválido)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar ficheiros + preço": {
+      "main": [
+        [
+          {
+            "node": "Printful: cria DRAFT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Printful: cria DRAFT": {
+      "main": [
+        [
+          {
+            "node": "Recolher (ok)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recolher (ok)": {
+      "main": [
+        [
+          {
+            "node": "Juntar resultados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recolher (inválido)": {
+      "main": [
+        [
+          {
+            "node": "Juntar resultados",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Juntar resultados": {
+      "main": [
+        [
+          {
+            "node": "Notificar (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notificar (Telegram)": {
+      "main": [
+        [
+          {
+            "node": "Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GH: prints_seamless": {
+      "main": [
+        [
+          {
+            "node": "Consulta GitHub (merge)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GH: prints_placed": {
+      "main": [
+        [
+          {
+            "node": "Consulta GitHub (merge)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "purpose": "Produtos Printful REAIS que a marca usa. O Claude escolhe daqui. Este ficheiro TEM de ter pelo menos 1 produto para o sistema funcionar.",
+    "IMPORTANTE": "O produto abaixo é um EXEMPLO com um ID da documentação Printful, para o sistema arrancar em modo de teste. ANTES de criar produtos a sério, confirma/substitui pelos teus produtos reais via API (ver product_capabilities.json -> next_steps_to_populate_real_catalog).",
+    "last_synced": null
+  },
+  "products": [
+    {
+      "name": "T-Shirt Unisex (EXEMPLO — confirmar via API)",
+      "catalog_product_id": 71,
+      "confirmation_level": "example_needs_confirmation",
+      "category": "t-shirts",
+      "gender": "unisex",
+      "techniques": ["dtg", "embroidery"],
+      "placements": ["front", "back", "sleeve_left", "sleeve_right", "label_inside"],
+      "colors_available": ["White", "Black", "Navy"],
+      "sizes_available": ["S", "M", "L", "XL"],
+      "supports_all_over": false,
+      "embroidery_thread_colors": ["#FFFFFF", "#000000", "#333366"],
+      "note": "IDs e opções são ilustrativos. Substituir por dados reais da tua Printful antes de produção."
+    }
+  ]
+}

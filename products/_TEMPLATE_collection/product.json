@@ -1,0 +1,16 @@
+{
+  "_meta": "Copia esta pasta para criar uma coleção nova. Preenche os campos.",
+  "collection": "",
+  "name": "",
+  "category": "",
+  "gender": "",
+  "catalog_product_id": null,
+  "variant": { "color": "", "size": "" },
+  "print_strategy": "all_over | placed | mixed",
+  "elements": [],
+  "label": { "label_id": "default" },
+  "background_color": "",
+  "printful_cost": 0,
+  "suggested_selling_price": 0,
+  "status": "draft"
+}

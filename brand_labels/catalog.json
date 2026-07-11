@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "purpose": "Etiquetas da marca. TODO produto tem de levar uma etiqueta (regra da marca). O Claude escolhe qual usar; por defeito usa a 'default'.",
+    "cloudinary_cloud": "zpbeypqs"
+  },
+
+  "labels": [
+    {
+      "id": "default",
+      "name": "Etiqueta principal lounge by gigi",
+      "file_url": "",
+      "placement": "label_inside",
+      "technique": "dtg",
+      "description": "Etiqueta interior com o logótipo da marca.",
+      "status": "draft_needs_file"
+    },
+    {
+      "id": "woven-label",
+      "name": "Etiqueta tecida (bordada)",
+      "file_url": "",
+      "placement": "label_inside",
+      "technique": "embroidery",
+      "description": "Versão bordada/tecida, para produtos premium.",
+      "status": "empty"
+    }
+  ],
+
+  "rules": {
+    "always_required": true,
+    "default_label_id": "default",
+    "note": "Se o produto específico não suportar o placement 'label_inside' ou a técnica da etiqueta, o sistema deve escolher a alternativa suportada ou assinalar como inválido — nunca criar produto sem etiqueta."
+  }
+}

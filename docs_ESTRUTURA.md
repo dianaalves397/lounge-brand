@@ -1,0 +1,180 @@
+# Mapa completo do repositório
+
+```
+.env.example
+.gitignore
+CHANGELOG.md
+LICENSE
+ONDE-COLOCAR-O-QUE.md
+README.md
+ROADMAP.md
+docs_ESTRUTURA.md
+agents/
+  README.md
+  copywriter.md
+  creative_director.md
+  developer.md
+  fashion_designer.md
+  marketing_manager.md
+  printful_specialist.md
+  quality_control.md
+  seo_specialist.md
+api/
+  README.md
+  endpoints/
+  examples/
+  webhooks/
+approved_designs/
+  README.md
+  embroidery/
+  labels/
+  packaging/
+  print/
+  stickers/
+archive/
+  README.md
+automation/
+  README.md
+  api/
+  cron/
+  integrations/
+  n8n/
+  webhooks/
+  workflow_docs/
+brand/
+  README.md
+  brand_identity.md
+  color_palette.md
+  logo_rules.md
+  luxury_guidelines.md
+  mission.md
+  product_philosophy.md
+  tone_of_voice.md
+  typography.md
+  values.md
+  vision.md
+  writing_style.md
+collections/
+  README.md
+content/
+  README.md
+customer_support/
+  README.md
+database/
+  README.md
+design_assets/
+  README.md
+  brand_elements/
+  fonts/
+  illustrations/
+  logos/
+  patterns/
+  svg/
+  textures/
+  vectors/
+knowledge/
+  README.md
+  branding/
+  embroidery/
+  fashion/
+  luxury/
+  manufacturing/
+  marketing/
+  materials/
+  printing/
+  psychology/
+  sales/
+  textiles/
+legal/
+  README.md
+logs/
+  README.md
+market_research/
+  README.md
+  benchmark/
+  competitors/
+  pricing_analysis/
+  reports/
+  trends/
+marketing/
+  README.md
+  ads/
+  blog/
+  campaigns/
+  emails/
+  seo/
+  social/
+moodboards/
+  README.md
+  capsules/
+    README.md
+    links.json
+  mediterranean/
+    README.md
+    links.json
+  minimal/
+    README.md
+    links.json
+  old_money/
+    README.md
+    links.json
+  summer/
+    README.md
+    links.json
+pricing/
+  README.md
+  pricing_rules.json
+  pricing_strategy.md
+  profit_rules.json
+  shipping_rules.json
+printful_catalog/
+  README.md
+  colors.json
+  customization_rules.md
+  embroidery.json
+  file_requirements.json
+  pricing_rules.json
+  printful_products.json
+  printing_methods.json
+  product_capabilities.json
+  research_log.md
+  shipping.json
+  variants.json
+products/
+  README.md
+  _TEMPLATE_collection/
+    description.md
+    history.md
+    marketing.md
+    product.json
+    technical_sheet.json
+    design_files/
+    mockups/
+prompts/
+  README.md
+  coding/
+  creative/
+    creative_director.md
+  customer_support/
+  marketing/
+  n8n/
+  product_generation/
+    create_product.md
+  social_media/
+  trend_analysis/
+quality_control/
+  README.md
+  product_checklist.md
+  seo_checklist.md
+scripts/
+  README.md
+suppliers/
+  README.md
+  others/
+  printful/
+  printify/
+website/
+  README.md
+workflows/
+  README.md
+```

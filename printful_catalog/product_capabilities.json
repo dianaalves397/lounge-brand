@@ -1,0 +1,208 @@
+{
+  "_meta": {
+    "purpose": "Base de dados técnica de validação Printful — consultada antes de criar qualquer produto para a marca. Nunca escolher uma combinação que não conste aqui como confirmada.",
+    "schema_source": "Confirmado via Printful API v2 (developers.printful.com/docs/v2-beta) e Printful Graphics & Embroidery Guide (printful.com/graphics-and-embroidery-guide), Julho 2026.",
+    "confirmation_levels": {
+      "confirmed_schema": "A estrutura/mecânica é confirmada pela documentação oficial da Printful (nomes de campos, enums, regras gerais).",
+      "confirmed_product_example": "O produto é um exemplo real usado na documentação oficial da Printful, mas os IDs podem mudar — devem ser revalidados via API antes de usar.",
+      "not_confirmed": "Não foi possível confirmar. NUNCA assumir. Requer chamada autenticada à Printful API (GET /v2/catalog-products) antes de usar em produção."
+    },
+    "critical_warning": "printful_product_id e available_variants NUNCA devem ser copiados deste ficheiro para uma order real sem primeiro confirmar via GET https://api.printful.com/v2/catalog-products/{id} com um token válido. O catálogo da Printful muda (produtos descontinuados, novos variantes, preços). Este ficheiro documenta REGRAS e ESTRUTURA, não um snapshot fiável de IDs."
+  },
+
+  "confirmed_global_rules": {
+    "techniques_enum": [
+      "dtg",
+      "digital",
+      "cut-sew",
+      "uv",
+      "embroidery",
+      "sublimation",
+      "dtfilm"
+    ],
+    "techniques_enum_source": "Printful API v2 - filtro 'techniques' do endpoint GET /v2/catalog-products",
+    "variant_id_rule": "É OBRIGATÓRIO usar sempre catalog_variant_id (nunca catalog_product_id) ao criar orders ou itens. Confundir os dois cria o produto errado.",
+    "jewelry_note": "Produtos de joalharia (jewelry) NÃO são suportados via API — apenas manualmente no dashboard Printful. Confirmado pela documentação oficial.",
+    "placement_conflict_rule": "Cada catalog product pode declarar 'conflicting_placements' — placements que não podem coexistir no mesmo item (ex.: 'back' pode entrar em conflito com 'label_inside'). Deve confirmar-se por produto antes de combinar posições.",
+    "pricing_rule": "O preço depende de: técnica + variante + placement + opções adicionais (ex. 3d_puff, unlimited_color). O primeiro placement listado é normalmente incluído no preço base; posições adicionais (ex. back print, inside label, large embroidery) têm custo extra."
+  },
+
+  "confirmed_file_requirements_global": {
+    "max_file_size_mb": 200,
+    "accepted_formats": {
+      "dtg_and_apparel_print": ["PNG (com fundo transparente — obrigatório para DTG)"],
+      "sublimation_and_paper": ["PNG", "JPEG"],
+      "embroidery": ["PNG (recomendado)", "DST (ficheiro já digitalizado, se o utilizador tiver um)"],
+      "explicitly_not_recommended": ["PDF", "PSD", "AI — podem conter camadas ocultas que causam erros de impressão"]
+    },
+    "resolution": {
+      "minimum_dpi": 150,
+      "recommended_dpi": 300,
+      "maximum_useful_dpi": 300,
+      "note": "Acima de 300 DPI não melhora o resultado — o hardware DTG da Printful (Kornit) interpola a partir da imagem fonte. Ficheiros com menos de 150 DPI são recusados/assinalados como baixa qualidade."
+    },
+    "color_profile": "sRGB (IEC61966-2.1). Nunca converter para CMYK manualmente antes do upload — a Printful faz essa conversão internamente.",
+    "print_area_example_tshirt": {
+      "value": "12in x 16in (podendo expandir até 15in x 18in em produtos DTG selecionados)",
+      "confirmation_level": "confirmed_schema",
+      "note": "Este é um valor de referência geral da Printful para t-shirts; a área exata por produto TEM de ser confirmada via GET /v2/catalog-products/{id}/catalog-variants -> placement_dimensions, que devolve height/width reais em polegadas por variante."
+    },
+    "blank_design_rule": "Ficheiros sem cor identificável (ex. branco sobre fundo branco), designs fora da área de impressão, ou elementos com menos de 10px / bordado com menos de 0.3in de espessura contam como 'produto em branco' e são rejeitados no processamento."
+  },
+
+  "confirmed_embroidery_rules": {
+    "recommended_file": "PNG de alta resolução com fundo transparente, ou ficheiro já digitalizado (DST) se disponível.",
+    "min_design_thickness_inches": 0.3,
+    "min_text_height_inches": 0.3,
+    "gradients_supported": false,
+    "gradients_note": "Gradientes não são suportados em bordado — devem ser convertidos em blocos de cor sólida antes de submeter.",
+    "digitization_required": true,
+    "digitization_note": "Todo ficheiro novo de bordado passa por 'digitalização' (conversão para padrão de pontos) com custo único por ficheiro. É grátis para orders de 25+ itens de bordado.",
+    "thread_colors_example_confirmed_schema": {
+      "source": "Exemplo real devolvido pela API v2 em catalog-products/{id} -> placements[].layers[].layer_options[name=thread_colors].values",
+      "example_palette": {
+        "#FFFFFF": "1801 White",
+        "#000000": "1800 Black",
+        "#96A1A8": "1718 Grey",
+        "#A67843": "1672 Old Gold",
+        "#FFCC00": "1951 Gold",
+        "#E25C27": "1987 Orange",
+        "#CC3366": "1910 Flamingo",
+        "#CC3333": "1839 Red",
+        "#660000": "1784 Maroon",
+        "#333366": "1966 Navy",
+        "#005397": "1842 Royal",
+        "#3399FF": "1695 Aqua/Teal",
+        "#6B5294": "1832 Purple",
+        "#01784E": "1751 Kelly Green",
+        "#7BA35A": "1848 Kiwi Green"
+      },
+      "note": "Esta é a paleta devolvida no EXEMPLO da documentação oficial para um produto específico (hoodie Bella+Canvas 3719). A paleta real disponível varia por produto — TEM de ser pedida via API para o produto exato antes de escolher cores de linha."
+    },
+    "additional_options_confirmed": [
+      "3d_puff (boolean, técnica embroidery) — acrescenta relevo 3D ao bordado, tem custo adicional",
+      "unlimited_color (boolean) — remove o limite de cores de linha, tem custo adicional"
+    ]
+  },
+
+  "confirmed_label_rules": {
+    "inside_label": {
+      "supported": true,
+      "confirmation_level": "confirmed_schema",
+      "placement_key_example": "label_inside",
+      "note": "A etiqueta interior ('inside label') existe como placement dedicado na API e é normalmente uma posição/preço à parte (não incluída no preço base). Pode entrar em conflito com outros placements como 'back' — verificar 'conflicting_placements' do produto."
+    },
+    "tear_away_label_variant": {
+      "supported": "not_confirmed_per_product",
+      "note": "A documentação confirma que existem VARIANTES de produto com 'tear away label' (ex. no exemplo de variante: 'Gildan 64000 Unisex Softstyle T-Shirt with Tear Away'). Isto significa que a etiqueta rasgável é escolhida ao nível da VARIANTE, não de uma opção genérica — tem de se confirmar se o produto específico tem essa variante disponível."
+    }
+  },
+
+  "products": [
+    {
+      "product_name": "NÃO CONFIRMADO — placeholder de estrutura",
+      "printful_product_id": null,
+      "confirmation_level": "not_confirmed",
+      "category": "",
+      "available_variants": [],
+      "customization": {
+        "label": {
+          "supported": null,
+          "types": [],
+          "positions": []
+        },
+        "front_print": {
+          "supported": null,
+          "methods": [],
+          "max_area": "",
+          "file_requirements": "Usar bloco 'confirmed_file_requirements_global' como base, mas confirmar área de impressão exata via API para este produto."
+        },
+        "back_print": {
+          "supported": null,
+          "methods": []
+        },
+        "sleeve_print": {
+          "supported": null
+        },
+        "embroidery": {
+          "supported": null,
+          "thread_colors": [],
+          "limitations": []
+        },
+        "all_over_print": {
+          "supported": null
+        }
+      },
+      "colors_available": [],
+      "sizes_available": [],
+      "restrictions": [
+        "NÃO usar este produto para criar uma order real. Este é um template vazio — substituir por dados obtidos de GET /v2/catalog-products/{id} com token de API válido."
+      ]
+    },
+    {
+      "product_name": "Exemplo de referência da documentação oficial (NÃO é necessariamente um produto ativo na sua loja)",
+      "printful_product_id": 294,
+      "confirmation_level": "confirmed_product_example",
+      "category": "T-Shirt / Hoodie (Bella + Canvas 3719, Unisex Pullover Hoodie)",
+      "available_variants": [
+        {
+          "example_variant_id": 9224,
+          "size": "XL",
+          "color": "White",
+          "confirmation_level": "confirmed_product_example",
+          "note": "ID de exemplo tirado literalmente da documentação oficial. Revalidar antes de usar — pode já não corresponder ao catálogo atual."
+        }
+      ],
+      "customization": {
+        "label": {
+          "supported": "not_confirmed_for_this_product",
+          "types": [],
+          "positions": []
+        },
+        "front_print": {
+          "supported": true,
+          "methods": ["dtg"],
+          "max_area": "not_confirmed — obter via placement_dimensions do catalog-variant",
+          "file_requirements": "Ver 'confirmed_file_requirements_global'"
+        },
+        "back_print": {
+          "supported": "not_confirmed",
+          "methods": []
+        },
+        "sleeve_print": {
+          "supported": "not_confirmed"
+        },
+        "embroidery": {
+          "supported": true,
+          "thread_colors": [
+            "#FFFFFF", "#000000", "#96A1A8", "#A67843", "#FFCC00",
+            "#E25C27", "#CC3366", "#CC3333", "#660000", "#333366",
+            "#005397", "#3399FF", "#6B5294", "#01784E", "#7BA35A"
+          ],
+          "limitations": [
+            "Placement de exemplo confirmado: 'embroidery_chest_left'",
+            "Gradientes não suportados (regra global)",
+            "Espessura mínima 0.3in (regra global)"
+          ]
+        },
+        "all_over_print": {
+          "supported": "not_confirmed"
+        }
+      },
+      "colors_available": ["White (exemplo confirmado)"],
+      "sizes_available": ["XL (exemplo confirmado)"],
+      "restrictions": [
+        "Dados parciais — apenas o que consta no exemplo oficial da documentação. Antes de criar produto real: chamar GET /v2/catalog-products/294 e GET /v2/catalog-products/294/catalog-variants para obter o conjunto completo e atual de variantes, cores, tamanhos, placements e preços."
+      ]
+    }
+  ],
+
+  "next_steps_to_populate_real_catalog": [
+    "1. Gerar um token privado em Printful → Settings → API Access.",
+    "2. Chamar GET https://api.printful.com/v2/catalog-products com os filtros relevantes (ex. techniques=dtg,embroidery&category_ids=...) para listar os produtos reais candidatos à marca.",
+    "3. Para cada produto candidato, chamar GET /v2/catalog-products/{id} para obter techniques, placements, layers, layer_options, product_options e conflicting_placements REAIS.",
+    "4. Chamar GET /v2/catalog-products/{id}/catalog-variants para obter todas as combinações reais de cor/tamanho e o placement_dimensions (área de impressão exata em polegadas) por variante.",
+    "5. Chamar GET /v2/catalog-products/{id}/sizes para a tabela de tamanhos real.",
+    "6. Só depois destes 4 passos, substituir os blocos 'not_confirmed' deste ficheiro por dados reais e mudar confirmation_level para 'confirmed_live_api'."
+  ]
+}

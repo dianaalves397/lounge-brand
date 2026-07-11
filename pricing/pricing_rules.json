@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "purpose": "Regras de cálculo de preço. A IA usa isto para calcular o preço final. Preço é SUGESTÃO até confirmares na Printful.",
+    "currency": "EUR"
+  },
+  "formula": "preco_final = custo_printful + portes_europa + margem",
+  "defaults": {
+    "portes_europa_eur": 10,
+    "margem_eur": 9
+  },
+  "rounding": {
+    "strategy": "psychological",
+    "note": "Arredondar para .90 ou .99 (ex. 38.10 -> 38.90). Ajusta se preferires preços redondos."
+  },
+  "overrides_por_categoria": {
+    "_exemplo": { "categoria": "bikinis", "margem_eur": 12 }
+  },
+  "regras": [
+    "Nunca comunicar um preço sem custo Printful real obtido via API.",
+    "Se o custo mudar, recalcular — não guardar preços estáticos.",
+    "Produtos com bordado ou opções extra (3d_puff) custam mais — refletir no custo."
+  ]
+}

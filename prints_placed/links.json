@@ -1,0 +1,9 @@
+{
+  "_meta": {
+    "purpose": "Estampas PLACED (localizadas) adicionadas por LINK em vez de upload de ficheiro. Util para imagens grandes ou ja alojadas (PostImages, Cloudinary).",
+    "how_to_add": "Adiciona um objeto ao array 'links' com um id unico e a url da imagem. O analisador trata do resto.",
+    "example": { "id": "exemplo-logo", "url": "https://res.cloudinary.com/zpbeypqs/image/upload/logo.png" }
+  },
+  "links": [
+  ]
+}

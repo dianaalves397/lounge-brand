@@ -1,0 +1,10 @@
+{
+  "_meta": {
+    "type": "placed",
+    "purpose": "Estampas SOLTAS (nao repetem) — logotipos, ilustracoes, motivos. Para colocar NUM sitio (peito, costas, manga), nao para cobrir a peca toda. O Claude usa estas quando decide estampa localizada.",
+    "how_to_add": "Sobe o PNG para prints_placed/files/ pelo GitHub Desktop. O analisador preenche a descricao sozinho.",
+    "file_rules": "PNG com fundo TRANSPARENTE (obrigatorio para DTG em roupa colorida), sRGB, alta resolucao (idealmente 300 DPI no tamanho de impressao).",
+    "note": "As entradas abaixo sao preenchidas AUTOMATICAMENTE pelo workflow analisador."
+  },
+  "prints": []
+}

@@ -1,0 +1,8 @@
+{
+  "_meta": {
+    "purpose": "Cores disponíveis por produto. As cores REAIS variam por produto — obter via API.",
+    "confirmation": "not_confirmed — preencher via chamada autenticada à Printful API.",
+    "source_endpoint": "GET https://api.printful.com/v2/catalog-products/{id} (e sub-recursos)"
+  },
+  "data": []
+}

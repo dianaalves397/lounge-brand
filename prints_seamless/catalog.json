@@ -1,0 +1,10 @@
+{
+  "_meta": {
+    "type": "seamless",
+    "purpose": "Padrões CONTÍNUOS (repetem sem emendas) — para ALL-OVER PRINT, cobrem a peça inteira. O Claude usa estes quando decide fazer all-over.",
+    "how_to_add": "Sobe o PNG para prints_seamless/files/ pelo GitHub Desktop (ou arrastar no site). O analisador preenche a descrição sozinho. Basta o ficheiro.",
+    "file_rules": "PNG que REPETE sem emendas visiveis (tileable), sRGB, alta resolucao. Se nao repetir sem emendas, nao serve para all-over — poe em prints_placed.",
+    "note": "As entradas abaixo sao preenchidas AUTOMATICAMENTE pelo workflow analisador depois de subires os ficheiros. Podes deixar vazio."
+  },
+  "prints": []
+}
